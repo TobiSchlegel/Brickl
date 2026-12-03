@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brickle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a game, bright and toy-like
+   IDEA a small arcade cabinet: lacquered housing, glowing glass, chunky buttons
+   PICTURE the live 10x20 well itself, posed mid-game at rest
+   COLOUR deep violet housing #1a1033, well #0c0820, seven candy brick colours, hot pink accent
+   TYPE Rubik Mono One display + Rubik
+   LAYOUT laptop: hold | well | next+stats in one row; phone: stats strip, well, touch pad */
+:root{color-scheme:dark;--bg:#1a1033;--case:#24164a;--edge:#3a2770;--well:#0c0820;--ink:#f4efff;--dim:#a99bd6;--pink:#ff4f9a;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#2c1a5c 0%,var(--bg) 60%);color:var(--ink);font:16px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.app{height:100%;display:flex;flex-direction:column;align-items:center;padding-block:max(12px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));gap:10px}
+h1{font:400 clamp(26px,4.4vh,40px)/1 "Rubik Mono One",Rubik,sans-serif;letter-spacing:-.02em;margin:0;color:var(--ink);text-shadow:0 3px 0 var(--pink)}
+.cab{flex:1;min-height:0;width:100%;max-width:760px;display:grid;grid-template-columns:minmax(130px,1fr) auto minmax(130px,1fr);gap:14px;align-items:start;background:var(--case);border:2px solid var(--edge);border-radius:22px;padding:14px;box-shadow:inset 0 2px 0 #ffffff14,0 10px 0 #0c0820}
+.side{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--well);border:2px solid var(--edge);border-radius:12px;padding:10px 12px}
+.lbl{font-size:13px;color:var(--dim);font-weight:600}
+.val{font:800 clamp(18px,3vh,26px)/1.1 Rubik,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini{display:block;width:100%;aspect-ratio:4/3}
+.nexts{display:block;width:100%;aspect-ratio:4/7}
+.wellwrap{position:relative;height:100%;min-height:0;display:flex;justify-content:center}
+#well{display:block;touch-action:none;height:100%;border-radius:10px;border:3px solid var(--edge);background:var(--well);box-shadow:0 0 0 3px #0c0820,0 0 36px #7a4dff40}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;pointer-events:none}
+.card{pointer-events:auto;background:#0c0820e6;border:2px solid var(--pink);border-radius:14px;padding:16px 20px;max-width:90%}
+.card b{display:block;font:400 22px/1.1 "Rubik Mono One",sans-serif;margin-bottom:6px}
+.card p{margin:0 0 12px;color:var(--dim);font-size:14px}
+.btn{font:800 16px Rubik,sans-serif;color:#1a1033;background:var(--gold);border:0;border-radius:999px;padding:12px 22px;min-height:44px;cursor:pointer;box-shadow:0 4px 0 #b8901a}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b8901a}
+.btn:focus-visible,.pad button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.keys{font-size:13px;color:var(--dim);line-height:1.6}
+.keys kbd{font:600 12px Rubik,sans-serif;background:var(--edge);color:var(--ink);border-radius:5px;padding:1px 6px}
+.pad{display:none;width:100%;max-width:480px;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.pad button{font:800 18px Rubik,sans-serif;color:var(--ink);background:var(--edge);border:0;border-radius:14px;min-height:54px;box-shadow:0 4px 0 #0c0820;cursor:pointer}
+.pad button:active,.pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #0c0820;background:var(--pink)}
+.pad .small{font-size:12px}
+.mstats{display:none}
+@media (max-width:640px),(pointer:coarse){
+.pad{display:grid}
+}
+@media (max-width:640px){
+.cab{grid-template-columns:minmax(66px,1fr) auto minmax(66px,1fr);padding:10px;gap:8px;border-radius:18px}
+.side .keys,.side .hide-s{display:none}
+.box{padding:6px 8px}
+.val{font-size:16px}
+.lbl{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){.btn,.pad button{transition:none}}
+</style>
+
+<div class="app">
+  <h1>Brickle</h1>
+  <div class="cab">
+    <div class="side">
+      <div class="box"><div class="lbl">Halten</div><canvas id="hold" class="mini"></canvas></div>
+      <div class="box"><div class="lbl">Punkte</div><div class="val" id="score">0</div></div>
+      <div class="box hide-s"><div class="lbl">Rekord</div><div class="val" id="best">0</div></div>
+      <div class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> bewegen<br>
+        <kbd>↑</kbd> / <kbd>X</kbd> drehen, <kbd>Z</kbd> zurück<br>
+        <kbd>↓</kbd> schneller<br>
+        <kbd>Leertaste</kbd> fallen lassen<br>
+        <kbd>C</kbd> halten, <kbd>P</kbd> Pause
+      </div>
+    </div>
+    <div class="wellwrap" id="wrap">
+      <canvas id="well"></canvas>
+      <div class="overlay" id="ov">
+        <div class="card" id="card">
+          <b id="ovTitle">Bereit?</b>
+          <p id="ovText">Stapel die Steine, fülle Reihen, räum sie ab. Neu dabei: Kreuz, U und Mini-Ecke. Am Handy: seitlich wischen bewegt, tippen dreht, schnell nach unten wischen lässt fallen, nach oben wischen hält.</p>
+          <button class="btn" id="go">Spielen</button>
+        </div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box"><div class="lbl">Nächste</div><canvas id="next" class="nexts"></canvas></div>
+      <div class="box"><div class="lbl">Level</div><div class="val" id="level">1</div></div>
+      <div class="box"><div class="lbl">Reihen</div><div class="val" id="lines">0</div></div>
+    </div>
+  </div>
+  <div class="pad" id="pad">
+    <button data-a="left" aria-label="Links">◀︎</button>
+    <button data-a="right" aria-label="Rechts">▶︎</button>
+    <button data-a="soft" aria-label="Schneller">▼</button>
+    <button data-a="hard" aria-label="Fallen lassen">⇊</button>
+    <button data-a="rot" aria-label="Drehen">↻</button>
+    <button data-a="hold" class="small" aria-label="Halten">Halt</button>
+  </div>
+</div>
+
+<script>
+{
+const COLS=10,ROWS=20;
+const COL={I:'#ff5fa2',O:'#7be0c3',T:'#ffb03c',S:'#5c8dff',Z:'#c9f04a',J:'#ff6a4f',L:'#b87bff',X:'#ffe14a',U:'#4fd8ff',C:'#fff1d6',G:'#5a4a8a'};
+const SHAPES={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1],[0,0,0]],S:[[0,1,1],[1,1,0],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]],X:[[0,1,0],[1,1,1],[0,1,0]],U:[[1,0,1],[1,1,1],[0,0,0]],C:[[1,1],[1,0]]};
+const KICKS=[[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1]];
+const $=id=>document.getElementById(id);
+const well=$('well'),wctx=well.getContext('2d'),hc=$('hold'),nc=$('next');
+let best=0;try{best=+localStorage.getItem('brickle-best')||0}catch(e){}
+let S;
+function blank(){return Array.from({length:ROWS},()=>Array(COLS).fill(null))}
+function rot(m,d){const n=m.length,r=m.map(row=>row.slice());for(let y=0;y<n;y++)for(let x=0;x<n;x++)r[y][x]=d>0?m[n-1-x][y]:m[x][n-1-y];return r}
+function newState(){return{board:blank(),bag:[],queue:[],cur:null,hold:null,canHold:true,score:0,lines:0,level:1,mode:'idle',clearing:null,clearT:0,dropT:0,lockT:0,lockMoves:0}}
+function refill(){if(S.bag.length===0){S.bag=Object.keys(SHAPES);for(let i=S.bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.bag[i],S.bag[j]]=[S.bag[j],S.bag[i]]}}return S.bag.pop()}
+function fillQ(){while(S.queue.length<4)S.queue.push(refill())}
+function piece(k){const m=SHAPES[k].map(r=>r.slice());return{k,m,x:Math.floor((COLS-m.length)/2),y:k==='I'?-1:0}}
+function fits(m,px,py){for(let y=0;y<m.length;y++)for(let x=0;x<m.length;x++){if(!m[y][x])continue;const bx=px+x,by=py+y;if(bx<0||bx>=COLS||by>=ROWS)return false;if(by>=0&&S.board[by][bx])return false}return true}
+function spawn(k){fillQ();S.cur=piece(k||S.queue.shift());fillQ();S.lockT=0;S.lockMoves=0;S.dropT=0;if(!fits(S.cur.m,S.cur.x,S.cur.y))gameOver()}
+function speed(){return Math.max(60,800*Math.pow(.84,S.level-1))}
+function grounded(){return!fits(S.cur.m,S.cur.x,S.cur.y+1)}
+function touchLock(){if(grounded()&&S.lockMoves<15){S.lockT=0;S.lockMoves++}}
+function move(dx){if(S.mode!=='play'||!S.cur)return;if(fits(S.cur.m,S.cur.x+dx,S.cur.y)){S.cur.x+=dx;touchLock()}}
+function rotate(d){if(S.mode!=='play'||!S.cur||S.cur.k==='O'||S.cur.k==='X')return;const m=rot(S.cur.m,d);for(const[kx,ky]of KICKS){if(fits(m,S.cur.x+kx,S.cur.y+ky)){S.cur.m=m;S.cur.x+=kx;S.cur.y+=ky;touchLock();return}}}
+function soft(){if(S.mode!=='play'||!S.cur)return;if(!grounded()){S.cur.y++;S.score+=1;S.dropT=0}}
+function hard(){if(S.mode!=='play'||!S.cur)return;let n=0;while(!grounded()){S.cur.y++;n++}S.score+=2*n;lock()}
+function hold(){if(S.mode!=='play'||!S.cur||!S.canHold)return;const k=S.cur.k;if(S.hold){const h=S.hold;S.hold=k;spawn(h)}else{S.hold=k;spawn()}S.canHold=false}
+function lock(){const c=S.cur;let top=false;for(let y=0;y<c.m.length;y++)for(let x=0;x<c.m.length;x++)if(c.m[y][x]){if(c.y+y<0)top=true;else S.board[c.y+y][c.x+x]=c.k}
+S.cur=null;S.canHold=true;if(top){gameOver();return}
+const full=[];S.board.forEach((r,i)=>{if(r.every(Boolean))full.push(i)});
+if(full.length){S.clearing=full;S.clearT=0;S.score+=[0,100,300,500,800][full.length]*S.level}else spawn();ui()}
+function finishClear(){S.board=S.board.filter((_,i)=>!S.clearing.includes(i));while(S.board.length<ROWS)S.board.unshift(Array(COLS).fill(null));S.lines+=S.clearing.length;S.level=1+Math.floor(S.lines/10);S.clearing=null;spawn();ui()}
+function gameOver(){S.mode='over';S.cur=null;if(S.score>best){best=S.score;try{localStorage.setItem('brickle-best',best)}catch(e){}}showOv('Game over',`${S.score.toLocaleString('de-DE')} Punkte, ${S.lines} Reihen.`,'Nochmal');ui()}
+function showOv(t,p,b){$('ovTitle').textContent=t;$('ovText').textContent=p;$('go').textContent=b;$('ov').hidden=false}
+function start(){S=newState();S.mode='play';$('ov').hidden=true;spawn();ui()}
+function pause(){if(S.mode==='play'){S.mode='pause';showOv('Pause','Kurz durchatmen.','Weiter')}else if(S.mode==='pause'){S.mode='play';$('ov').hidden=true}}
+function ui(){$('score').textContent=S.score.toLocaleString('de-DE');$('lines').textContent=S.lines;$('level').textContent=S.level;$('best').textContent=Math.max(best,S.score).toLocaleString('de-DE');drawSide()}
+/* drawing */
+let cs=24;
+function brick(ctx,x,y,s,k,a){const c=COL[k];ctx.globalAlpha=a??1;ctx.fillStyle=c;ctx.fillRect(x,y,s,s);const b=Math.max(2,s*.14);ctx.fillStyle='rgba(255,255,255,.42)';ctx.fillRect(x,y,s,b);ctx.fillRect(x,y,b,s);ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(x,y+s-b,s,b);ctx.fillRect(x+s-b,y,b,s);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(x+b*1.4,y+b*1.4,b,b);ctx.globalAlpha=1}
+function size(){const cab=$('wrap').parentElement,st=getComputedStyle(cab);const px=parseFloat(st.paddingLeft)+parseFloat(st.paddingRight)+4,py=parseFloat(st.paddingTop)+parseFloat(st.paddingBottom)+4,gap=parseFloat(st.columnGap)||0,side=innerWidth<=640?66:130;const h=cab.clientHeight-py-6,w=cab.clientWidth-px-2*gap-2*side-6;cs=Math.max(10,Math.floor(Math.min(h/ROWS,w/COLS)));const dpr=window.devicePixelRatio||1;well.style.height=(cs*ROWS+6)+'px';well.style.width=(cs*COLS+6)+'px';well.width=cs*COLS*dpr;well.height=cs*ROWS*dpr;wctx.setTransform(dpr,0,0,dpr,0,0);
+for(const c of[hc,nc]){c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}draw();drawSide()}
+function draw(){const ctx=wctx,W=cs*COLS,H=cs*ROWS;ctx.fillStyle='#0c0820';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(122,77,255,.12)';ctx.lineWidth=1;for(let x=1;x<COLS;x++){ctx.beginPath();ctx.moveTo(x*cs+.5,0);ctx.lineTo(x*cs+.5,H);ctx.stroke()}for(let y=1;y<ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*cs+.5);ctx.lineTo(W,y*cs+.5);ctx.stroke()}
+const flash=S.clearing?(Math.floor(S.clearT/60)%2===0):false;
+for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const k=S.board[y][x];if(!k)continue;if(S.clearing&&S.clearing.includes(y)){if(flash){ctx.fillStyle='#fff';ctx.fillRect(x*cs,y*cs,cs,cs)}else brick(ctx,x*cs,y*cs,cs,k);continue}brick(ctx,x*cs,y*cs,cs,k)}
+const c=S.cur;if(c){let gy=c.y;while(fits(c.m,c.x,gy+1))gy++;for(let y=0;y<c.m.length;y++)for(let x=0;x<c.m.length;x++)if(c.m[y][x]){const px=(c.x+x)*cs,py=(gy+y)*cs;if(gy+y>=0){ctx.strokeStyle=COL[c.k];ctx.globalAlpha=.55;ctx.lineWidth=2;ctx.strokeRect(px+2,py+2,cs-4,cs-4);ctx.globalAlpha=1}}
+for(let y=0;y<c.m.length;y++)for(let x=0;x<c.m.length;x++)if(c.m[y][x]&&c.y+y>=0)brick(ctx,(c.x+x)*cs,(c.y+y)*cs,cs,c.k)}}
+function mini(ctx,k,cx,cy,s){if(!k)return;const m=SHAPES[k];let minx=9,maxx=-1,miny=9,maxy=-1;m.forEach((r,y)=>r.forEach((v,x)=>{if(v){minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y)}}));const w=(maxx-minx+1)*s,h=(maxy-miny+1)*s;m.forEach((r,y)=>r.forEach((v,x)=>{if(v)brick(ctx,cx-w/2+(x-minx)*s,cy-h/2+(y-miny)*s,s,k)}))}
+function drawSide(){const W=hc.clientWidth,H=hc.clientHeight,h=hc.getContext('2d');h.clearRect(0,0,W,H);const s=Math.min(W/4.6,H/2.8);h.globalAlpha=1;mini(h,S.hold,W/2,H/2,s);if(S.hold&&!S.canHold){h.fillStyle='rgba(12,8,32,.6)';h.fillRect(0,0,W,H)}
+const NW=nc.clientWidth,NH=nc.clientHeight,n=nc.getContext('2d');n.clearRect(0,0,NW,NH);const slot=NH/3,ns=Math.min(NW/4.6,slot/2.8);S.queue.slice(0,3).forEach((k,i)=>mini(n,k,NW/2,slot*i+slot/2,i===0?ns:ns*.8))}
+/* attract board: a posed moment of play */
+function attract(){S=newState();const rows=['..........','..........','J.........','JJJ.X....O','LZZXXXU.OO','LLZZXSUUUO','ILL.TTTJJO','IOO.SZZJCC','IOOSSLZZTC','IJJJLLLTTT'];rows.forEach((r,i)=>{[...r].forEach((ch,x)=>{if(ch!=='.')S.board[ROWS-rows.length+i][x]=ch})});S.cur={k:'I',m:rot(SHAPES.I,1),x:2,y:9};S.hold='T';S.queue=['X','L','U','C'];S.score=12400;S.lines=31;S.level=4;ui();S.score=0;S.lines=0;S.level=1;$('score').textContent='0';$('lines').textContent='0';$('level').textContent='1'}
+/* loop */
+let last=performance.now();
+function frame(t){const dt=Math.min(100,t-last);last=t;
+if(S.mode==='play'){if(S.clearing){S.clearT+=dt;if(S.clearT>260)finishClear()}else if(S.cur){if(softHeld){S.dropT+=dt*12}S.dropT+=dt;const sp=speed();while(S.cur&&S.dropT>=sp&&!grounded()){S.cur.y++;S.dropT-=sp;if(softHeld)S.score+=1}if(S.cur&&grounded()){S.dropT=0;S.lockT+=dt;if(S.lockT>500)lock()}if(softHeld)ui()}}
+draw();requestAnimationFrame(frame)}
+/* input */
+let softHeld=false;
+const act={left:()=>move(-1),right:()=>move(1),rot:()=>rotate(1),rotl:()=>rotate(-1),hard,hold,soft};
+document.addEventListener('keydown',e=>{const k=e.key;if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(k))e.preventDefault();
+if(S.mode!=='play'){if((k==='Enter'||k===' ')&&S.mode!=='pause'){start();return}if((k==='p'||k==='P'||k==='Escape'||k==='Enter')&&S.mode==='pause'){pause()}return}
+if(k==='ArrowLeft')move(-1);else if(k==='ArrowRight')move(1);else if(k==='ArrowUp'||k==='x'||k==='X')rotate(1);else if(k==='z'||k==='Z'||k==='y'||k==='Y')rotate(-1);else if(k==='ArrowDown')softHeld=true;else if(k===' ')hard();else if(k==='c'||k==='C'||k==='Shift')hold();else if(k==='p'||k==='P'||k==='Escape')pause();ui()});
+document.addEventListener('keyup',e=>{if(e.key==='ArrowDown')softHeld=false});
+let rep=null;
+$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const a=b.dataset.a;b.classList.add('on');
+if(S.mode!=='play')return;if(a==='soft'){softHeld=true;return}act[a]();ui();if(a==='left'||a==='right'){clearInterval(rep);let first=true;rep=setInterval(()=>{if(first){first=false;return}act[a]()},70)}});
+const up=()=>{softHeld=false;clearInterval(rep);document.querySelectorAll('.pad .on').forEach(b=>b.classList.remove('on'))};
+document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+let g=null;
+well.addEventListener('pointerdown',e=>{if(S.mode!=='play')return;e.preventDefault();try{well.setPointerCapture(e.pointerId)}catch(_){}g={x:e.clientX,y:e.clientY,mx:e.clientX,my:e.clientY,t:performance.now(),moved:false,down:false}});
+well.addEventListener('pointermove',e=>{if(!g||S.mode!=='play')return;const step=Math.max(14,cs*.9);let dx=e.clientX-g.mx;while(dx>=step){move(1);g.mx+=step;dx-=step;g.moved=true}while(dx<=-step){move(-1);g.mx-=step;dx+=step;g.moved=true}let dy=e.clientY-g.my;while(dy>=cs){soft();g.my+=cs;dy-=cs;g.moved=true;g.down=true}if(e.clientY<g.my)g.my=e.clientY;ui()});
+const gEnd=e=>{if(!g)return;const d=g;g=null;if(S.mode!=='play')return;const dx=e.clientX-d.x,dy=e.clientY-d.y,dt=performance.now()-d.t;
+if(dy>50&&dy>Math.abs(dx)*1.5&&dt<260)hard();
+else if(-dy>45&&-dy>Math.abs(dx)*1.5)hold();
+else if(!d.moved&&Math.abs(dx)<12&&Math.abs(dy)<12&&dt<350)rotate(1);ui()};
+well.addEventListener('pointerup',gEnd);well.addEventListener('pointercancel',()=>{g=null});
+$('go').addEventListener('click',()=>{if(S.mode==='pause')pause();else start()});
+window.claude?.hot?.snapshot?.(()=>({best}));
+attract();
+const ro=new ResizeObserver(size);ro.observe($('wrap').parentElement);size();
+requestAnimationFrame(frame);
+}
+</script>
+
+</html>
